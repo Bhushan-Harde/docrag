@@ -1,7 +1,7 @@
 """Tests for the parts that don't need Postgres or Ollama.  Run: pytest"""
 import pytest
 
-from app.answer import NOT_FOUND, build_context, check_citations
+from app.answer import NOT_FOUND, build_context, check_citations, citations_supported
 from app.chunker import chunk_document, chunk_page
 from app.db import to_pgvector
 from app.pdf_loader import clean
@@ -52,3 +52,43 @@ def test_context_numbering():
 
 def test_pgvector_literal():
     assert to_pgvector([0.5, -1.0]) == "[0.500000,-1.000000]"
+
+
+# --- support check: does the cited chunk back the answer? (made-up text) ---
+QUESTION = "When does the library close?"
+CHUNKS = [
+    {"content": "The library closes at 9 in the evening on weekdays."},
+    {"content": "Bicycles must be parked behind the main gate."},
+]
+
+
+def test_supported_sentence_passes():
+    assert citations_supported("It closes at 9 in the evening [1].", QUESTION, CHUNKS)
+
+
+def test_unrelated_chunk_fails():
+    # No number here, so this fails on the words alone.
+    assert citations_supported("It closes in the evening on weekdays [1].", QUESTION, CHUNKS)
+    assert not citations_supported("It closes in the evening on weekdays [2].", QUESTION, CHUNKS)
+
+
+def test_wrong_number_fails():
+    assert not citations_supported("It closes at 8 in the evening [1].", QUESTION, CHUNKS)
+
+
+def test_page_number_in_copied_source_label_is_ignored():
+    label = "[1] (rules.pdf, page 126)"
+    assert citations_supported(f"{label}\nIt closes at 9 in the evening.", QUESTION, CHUNKS)
+    assert not citations_supported(label, QUESTION, CHUNKS)  # a label alone is not an answer
+
+
+def test_refusal_text_passes_support_check():
+    assert citations_supported(NOT_FOUND, QUESTION, CHUNKS)
+
+
+def test_overlap_threshold_comes_from_config(monkeypatch):
+    answer = "It closes in the evening after sunset [1]."  # evening is in the chunk; after, sunset are not
+    monkeypatch.setattr("app.config.SUPPORT_MIN_OVERLAP", 0.3)
+    assert citations_supported(answer, QUESTION, CHUNKS)
+    monkeypatch.setattr("app.config.SUPPORT_MIN_OVERLAP", 0.9)
+    assert not citations_supported(answer, QUESTION, CHUNKS)

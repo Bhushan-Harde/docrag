@@ -3,6 +3,12 @@
 Ask questions about a set of PDFs and get short answers with page-level citations.
 Answers whose citations fail a check are withheld instead of shown.
 
+The check: every number in a sentence, and at least half of the new words it adds
+(`SUPPORT_MIN_OVERLAP`), must appear in the chunk it cites. If not, the model gets one retry.
+
+Known limits: it matches words, not meaning. A wrong answer that reuses the source's words can
+still pass, a bare "Yes [1]" is not checked, and a correct answer without a citation is withheld.
+
 > Week 1 version: ingestion, vector search, cited answers (CLI).
 > Full README (results table, architecture diagram, demo) comes in Week 3.
 

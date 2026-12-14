@@ -14,4 +14,7 @@ CHUNK_WORDS = int(os.getenv("CHUNK_WORDS", "200"))
 CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "40"))
 TOP_K = int(os.getenv("TOP_K", "5"))
 
+# Share of the new words in an answer sentence that the cited text must contain (0 to 1).
+SUPPORT_MIN_OVERLAP = float(os.getenv("SUPPORT_MIN_OVERLAP", "0.5"))
+
 EMBED_DIM = 768  # must match vector(768) in db/schema.sql
