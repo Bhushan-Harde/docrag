@@ -1,0 +1,5 @@
+psycopg[binary]
+pymupdf
+requests
+python-dotenv
+pytest
